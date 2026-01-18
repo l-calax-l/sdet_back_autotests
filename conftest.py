@@ -9,15 +9,15 @@ import logging
 
 logger = logging.getLogger(__name__)
 
+
 def pytest_configure(config):
     """Настройка логирования перед запуском тестов"""
     logging.basicConfig(
         level=logging.INFO,
-        format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
-        handlers=[
-            logging.FileHandler('tests.log',encoding='utf-8')
-        ]
+        format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+        handlers=[logging.FileHandler("tests.log", encoding="utf-8")],
     )
+
 
 @pytest.fixture(scope="session")
 def api_client():
@@ -26,6 +26,7 @@ def api_client():
     session.auth = HTTPBasicAuth(settings.wp_api_user, settings.wp_api_pass)
     session.headers.update({"Content-Type": "application/json"})
     return session
+
 
 @pytest.fixture(scope="session")
 def unauthorized_client():
@@ -36,12 +37,12 @@ def unauthorized_client():
     session.headers.update({"Content-Type": "application/json"})
     return session
 
+
 @pytest.fixture(scope="function")
 def db_connection():
     """Подключение к базе данных MySQL"""
     connection = pymysql.connect(
-        **settings.db_connection_params,
-        cursorclass=pymysql.cursors.DictCursor
+        **settings.db_connection_params, cursorclass=pymysql.cursors.DictCursor
     )
     yield connection
     connection.close()
@@ -62,27 +63,29 @@ def create_test_post(api_client):
 
                 response = api_client.post(
                     f"{settings.api_endpoint}/posts",
-                    json={"title": title, "content": content, "status": status}
+                    json={"title": title, "content": content, "status": status},
                 )
 
                 if response.status_code == 201:
-                    post_id = response.json()['id']
+                    post_id = response.json()["id"]
                     post_ids.append(post_id)
                     test_data = {
                         "post_id": post_id,
                         "title": title,
                         "content": content,
-                        "status": status
+                        "status": status,
                     }
                     logger.info(f"Пост создан: {post_id}")
                     allure.attach(
                         json.dumps(test_data, indent=2, ensure_ascii=False),
                         name="Created Post Data",
-                        attachment_type=allure.attachment_type.JSON
+                        attachment_type=allure.attachment_type.JSON,
                     )
                     return post_id
                 else:
-                    logger.error(f"X_Ошибка при создании поста. Статус: {response.status_code}")
+                    logger.error(
+                        f"X_Ошибка при создании поста. Статус: {response.status_code}"
+                    )
                     return None
 
             except Exception as e:
@@ -96,17 +99,17 @@ def create_test_post(api_client):
         for post_id in post_ids:
             try:
                 response = api_client.delete(
-                    f"{settings.api_endpoint}/posts/{post_id}",
-                    params={"force": "true"}
+                    f"{settings.api_endpoint}/posts/{post_id}", params={"force": "true"}
                 )
 
                 if response.status_code == 200:
                     logger.info(f"__Пост {post_id} успешно удален")
                 else:
-                    logger.warning(f"⚠ Пост {post_id} не удален. Статус: {response.status_code}")
+                    logger.warning(
+                        f"⚠ Пост {post_id} не удален. Статус: {response.status_code}"
+                    )
 
             except Exception as e:
                 logger.warning(f"⚠ Ошибка при удалении поста {post_id}: {e}")
 
         logger.info(f"__Очистка завершена")
-
