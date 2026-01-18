@@ -2,9 +2,11 @@
 Набор позитивных тестов для работы с постами WordPress.
 Покрывает создание, редактирование и удаление (CRUD).
 """
+import json
+
 import allure
 from config import settings
-from utils.helpers import execute_db_query, update_post_title, delete_post
+from utils.helpers import execute_db_query, delete_post, update_post, verify_post_status_in_db
 
 
 @allure.title("TC-001: Создание поста через API")
@@ -14,7 +16,6 @@ from utils.helpers import execute_db_query, update_post_title, delete_post
 @allure.story("CRUD Operations")
 @allure.tag("positive", "api", "database")
 def test_tc001_create_post_and_verify_in_db(api_client, db_connection, create_test_post):
-    """TC-001: Создание поста через API с проверкой записи в БД."""
 
     with allure.step("Подготовка тестовых данных"):
         post_data = {
@@ -50,18 +51,23 @@ def test_tc001_create_post_and_verify_in_db(api_client, db_connection, create_te
 @allure.story("CRUD Operations")
 @allure.tag("positive", "api", "database")
 def test_tc002_update_post_and_verify_in_db(api_client, db_connection, create_test_post):
-    """TC-002: Редактирование заголовка поста через API."""
 
     post_id = create_test_post("Original Title", "Original Content")
 
     new_title = "SDET Обновленный тестовый пост TC002"
-    update_post_title(api_client, post_id, new_title)
+    update_data = {"title": new_title}
+    status_code = update_post(api_client, post_id, update_data)
+
+    assert status_code == 200, \
+            f"Ошибка при обновлении. Статус: {status_code}"
 
     with allure.step("Проверка обновления в БД"):
         sql = f"SELECT post_title FROM {settings.table_posts} WHERE ID = %s"
         result = execute_db_query(db_connection, sql, (post_id,))
 
-        assert result['post_title'] == new_title
+        assert result['post_title'] == new_title, \
+            f"Заголовок не обновился. Ожидалось: '{new_title}', в БД: '{result['post_title']}'"
+
         allure.attach(str(result), name="DB Record", attachment_type=allure.attachment_type.JSON)
 
 @allure.title("TC-003: Удаление поста через API")
@@ -71,15 +77,9 @@ def test_tc002_update_post_and_verify_in_db(api_client, db_connection, create_te
 @allure.story("CRUD Operations")
 @allure.tag("positive", "api", "database")
 def test_tc003_delete_post_and_verify_in_db(api_client, db_connection, create_test_post):
-    """TC-003: Удаление поста через API."""
 
     post_id = create_test_post("Пост для удаления", "Будет удален")
 
     delete_post(api_client, post_id, force=False)
 
-    with allure.step("Проверка статуса в БД"):
-        sql = f"SELECT post_status FROM {settings.table_posts} WHERE ID = %s"
-        result = execute_db_query(db_connection, sql, (post_id,))
-
-        assert result['post_status'] == 'trash'
-        allure.attach(str(result), name="DB Record", attachment_type=allure.attachment_type.JSON)
+    verify_post_status_in_db(db_connection, post_id, "trash")
