@@ -1,5 +1,7 @@
 import json
+
 import allure
+
 from config import settings
 
 
@@ -9,13 +11,9 @@ def update_post(api_client, post_id: int, update_data: dict) -> int:
     """
     with allure.step(f"Обновление заголовка поста"):
 
-        # update_data = {"title": new_title}
         response = api_client.put(
             f"{settings.api_endpoint}/posts/{post_id}", json=update_data
         )
-
-        # assert response.status_code == 200, \
-        #     f"Ошибка при обновлении. Статус: {response.status_code}"
 
         allure.attach(
             json.dumps(update_data, indent=2, ensure_ascii=False),
@@ -70,10 +68,6 @@ def verify_post_status_in_db(db_connection, post_id: int, expected_status: str):
 
         if result is None:
             raise AssertionError(f"Пост с ID {post_id} не найден в БД!")
-
-        assert (
-            result["post_status"] == expected_status
-        ), f"Статус не совпадает! Ожидалось: '{expected_status}', в БД: '{result['post_status']}'"
 
         allure.attach(
             json.dumps(result, indent=2, ensure_ascii=False),

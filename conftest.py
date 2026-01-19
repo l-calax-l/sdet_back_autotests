@@ -1,14 +1,15 @@
 import json
-import pytest
-import requests
-import allure
-import pymysql
-from requests.auth import HTTPBasicAuth
-from config import settings
 import logging
 
-logger = logging.getLogger(__name__)
+import allure
+import pymysql
+import pytest
+import requests
+from requests.auth import HTTPBasicAuth
 
+from config import settings
+
+logger = logging.getLogger(__name__)
 
 def pytest_configure(config):
     """Настройка логирования перед запуском тестов"""
@@ -113,3 +114,80 @@ def create_test_post(api_client):
                 logger.warning(f"⚠ Ошибка при удалении поста {post_id}: {e}")
 
         logger.info(f"__Очистка завершена")
+
+
+@pytest.fixture(scope="function")
+def create_test_user(api_client, db_connection):
+    """
+    Создаёт пользователей и автоматически их удаляет после теста.
+    С интеграцией Allure и логированием.
+    """
+    user_ids = []
+
+    def _create_user(username, email, password, first_name="", last_name="", roles=None):
+        if roles is None:
+            roles = ["subscriber"]
+
+        with allure.step(f"Создание пользователя через API: '{username}' c ролью '{roles}'"):
+            user_data = {
+                "username": username,
+                "email": email,
+                "password": password,
+                "first_name": first_name,
+                "last_name": last_name,
+                "roles": roles
+            }
+
+            response = api_client.post(
+                f"{settings.api_endpoint}/users",
+                json=user_data
+            )
+
+            if response.status_code == 201:
+                user_id = response.json()['id']
+                user_ids.append(user_id)
+                logger.info(f"Пользователь создан: {user_id}")
+
+                test_data = {
+                    "user_id": user_id,
+                    "username": username,
+                    "email": email,
+                    "roles": roles
+                }
+
+                allure.attach(
+                    json.dumps(test_data, indent=2, ensure_ascii=False),
+                    name="Created User Data",
+                    attachment_type=allure.attachment_type.JSON
+                )
+
+                return user_id
+            else:
+                logger.error(f"Ошибка при создании пользователя: {response.status_code}")
+                allure.attach(
+                    str(response.json()),
+                    name="User Creation Error",
+                    attachment_type=allure.attachment_type.TEXT
+                )
+                return None
+
+    yield _create_user
+
+    with allure.step(f"Удаление {len(user_ids)} тестовых пользователей"):
+
+        for user_id in user_ids:
+            try:
+                response = api_client.delete(
+                    f"{settings.api_endpoint}/users/{user_id}",
+                    params={"force": "true", "reassign": "1"}
+                )
+
+                if response.status_code == 200:
+                    logger.info(f"__ Пользователь {user_id} удалён")
+                else:
+                    logger.warning(f"⚠ Пользователь {user_id} не удалён. Статус: {response.status_code}")
+
+            except Exception as e:
+                logger.warning(f"⚠ Ошибка при удалении пользователя {user_id}: {e}")
+
+        logger.info(f"__Очистка пользователей завершена")
