@@ -1,14 +1,11 @@
-"""
-Набор негативных тестов для работы с постами WordPress.
-Покрывает создание, редактирование и удаление (CRUD).
-"""
-
 import json
+
 import allure
+
 from config import settings
 from utils.helpers import (
-    execute_db_query,
     delete_post,
+    execute_db_query,
     update_post,
     verify_post_status_in_db,
 )
@@ -96,7 +93,10 @@ def test_tc005_update_post_invalid_status(db_connection, create_test_post, api_c
             422,
         ], f"Ожидался статус 400/422 (ошибка валидации), получен {status_code}"
 
-    verify_post_status_in_db(db_connection, post_id, "publish")
+    result = verify_post_status_in_db(db_connection, post_id, "publish")
+    assert (
+        result["post_status"] == "publish"
+    ), f"Статус не совпадает! Ожидалось: 'publish', в БД: '{result['post_status']}'"
 
 
 @allure.title("TC-006: Двойное удаление поста")
@@ -114,7 +114,11 @@ def test_tc006_double_delete_post(db_connection, create_test_post, api_client):
 
         assert status_code == 200, f"Ошибка при удалении. Статус: {status_code}"
 
-    verify_post_status_in_db(db_connection, post_id, "trash")
+    result = verify_post_status_in_db(db_connection, post_id, "trash")
+
+    assert (
+        result["post_status"] == "trash"
+    ), f"Статус не совпадает! Ожидалось: 'trash', в БД: '{result['post_status']}'"
 
     with allure.step("Второе удаление (попытка удалить уже удалённый пост)"):
         status_code = delete_post(api_client, post_id, force=False)
@@ -125,4 +129,8 @@ def test_tc006_double_delete_post(db_connection, create_test_post, api_client):
             410,
         ], f"Ожидался статус 200/404/410 при повторном удалении, получен {status_code}"
 
-    verify_post_status_in_db(db_connection, post_id, "trash")
+    result = verify_post_status_in_db(db_connection, post_id, "trash")
+
+    assert (
+        result["post_status"] == "trash"
+    ), f"Статус не совпадает! Ожидалось: 'trash', в БД: '{result['post_status']}'"

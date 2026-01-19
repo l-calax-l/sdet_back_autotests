@@ -1,14 +1,11 @@
-"""
-Набор позитивных тестов для работы с постами WordPress.
-Покрывает создание, редактирование и удаление (CRUD).
-"""
-
 import json
+
 import allure
+
 from config import settings
 from utils.helpers import (
-    execute_db_query,
     delete_post,
+    execute_db_query,
     update_post,
     verify_post_status_in_db,
 )
