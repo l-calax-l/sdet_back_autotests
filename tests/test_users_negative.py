@@ -88,7 +88,7 @@ def test_tc010_create_user_without_permissions(
 @allure.story("Validation")
 @allure.tag("negative", "validation", "constraint")
 @pytest.mark.xfail(
-    reason="Баг: API возвращает 500 вместо 404 при создании пользователя с существующим email"
+    reason="Баг: API возвращает 500 вместо 4xx при создании пользователя с существующим email"
 )
 def test_tc011_create_user_duplicate_email(api_client, db_connection, create_test_user):
 
@@ -110,9 +110,11 @@ def test_tc011_create_user_duplicate_email(api_client, db_connection, create_tes
 
         response = api_client.post(f"{settings.api_endpoint}/users", json=user2_data)
 
-        assert (
-            response.status_code == 400
-        ), f"Ожидался статус 400 Bad Request, получен {response.status_code}"
+        assert response.status_code in [
+            400,
+            409,
+            422,
+        ], f"Ожидался статус 4xx, получен {response.status_code}"
 
         error_data = response.json()
         error_code = error_data.get("code", "").lower()

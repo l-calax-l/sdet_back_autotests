@@ -110,6 +110,12 @@ def test_tc003_delete_post_and_verify_in_db(
 
     post_id = create_test_post("Пост для удаления", "Будет удален")
 
-    delete_post(api_client, post_id, force=False)
+    status_code = delete_post(api_client, post_id, force=False)
+    assert (
+        status_code == 200
+    ), f"Ожидался статус 200 (успешное удаление), получен {status_code}"
 
-    verify_post_status_in_db(db_connection, post_id, "trash")
+    result = verify_post_status_in_db(db_connection, post_id, "trash")
+    assert (
+        result["post_status"] == "trash"
+    ), f"Статус не совпадает! Ожидалось: 'trash', в БД: '{result['post_status']}'"

@@ -40,7 +40,6 @@ def delete_post(api_client, post_id: int, force: bool = True) -> int:
             minimal_data = {
                 "post_id": response_data.get("id"),
                 "status": response_data.get("status"),
-                "deleted": response_data.get("deleted", True),
             }
 
             allure.attach(
