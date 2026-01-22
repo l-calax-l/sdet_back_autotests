@@ -18,32 +18,32 @@ class PostsClient(BaseAPIClient):
         """
         Создаёт пост через WordPress REST API.
         """
-        with allure.step(f"API: Создание поста '{title}'"):
-            post_data = {
-                "title": title,
-                "content": content,
-                "status": status
-            }
 
-            response = self.post(APIEndpoints.POSTS, json_data=post_data)
+        post_data = {
+            "title": title,
+            "content": content,
+            "status": status
+        }
 
-            if ResponseParser.is_success(response):
-                post_id = ResponseParser.get_id(response)
-                allure.attach(
-                    f"Post ID: {post_id}\nStatus: {status}",
-                    name="Post Created",
-                    attachment_type=allure.attachment_type.TEXT
-                )
-                return post_id
-            else:
-                error_code = ResponseParser.get_error_code(response)
-                error_msg = ResponseParser.get_error_message(response)
-                allure.attach(
-                    f"Error Code: {error_code}\nMessage: {error_msg}",
-                    name="Creation Failed",
-                    attachment_type=allure.attachment_type.TEXT
-                )
-                return None
+        response = self.post(APIEndpoints.POSTS, json_data=post_data)
+
+        if ResponseParser.is_success(response):
+            post_id = ResponseParser.get_id(response)
+            allure.attach(
+                f"Post ID: {post_id}\nStatus: {status}",
+                name="Post Created",
+                attachment_type=allure.attachment_type.TEXT
+            )
+            return post_id
+        else:
+            error_code = ResponseParser.get_error_code(response)
+            error_msg = ResponseParser.get_error_message(response)
+            allure.attach(
+                f"Error Code: {error_code}\nMessage: {error_msg}",
+                name="Creation Failed",
+                attachment_type=allure.attachment_type.TEXT
+            )
+            return None
 
     def update_post(self, post_id: int, update_data: dict) -> int:
         """

@@ -1,4 +1,3 @@
-import json
 import logging
 
 import allure
@@ -8,6 +7,10 @@ import requests
 from requests.auth import HTTPBasicAuth
 
 from config import settings
+from api.base_client import BaseAPIClient
+from api.clients.posts_client import PostsClient
+from api.clients.users_client import UsersClient
+from db.db_client import DBClient
 
 logger = logging.getLogger(__name__)
 
@@ -22,8 +25,11 @@ def pytest_configure(config):
 
 
 @pytest.fixture(scope="session")
-def api_client():
-    """HTTP клиент с авторизацией для WordPress API"""
+def api_session():
+    """
+    HTTP сессия с авторизацией для WordPress API.
+    Используется внутри api_client.
+    """
     session = requests.Session()
     session.auth = HTTPBasicAuth(settings.wp_api_user, settings.wp_api_pass)
     session.headers.update({"Content-Type": "application/json"})
@@ -31,169 +37,162 @@ def api_client():
 
 
 @pytest.fixture(scope="session")
-def unauthorized_client():
+def api_client(api_session):
     """
-    HTTP клиент БЕЗ авторизации для негативных тестов.
+    Базовый API клиент с авторизацией.
+    Редко используется напрямую - лучше posts_client/users_client.
+    """
+    return BaseAPIClient(api_session, settings.api_endpoint)
+
+
+@pytest.fixture(scope="session")
+def unauthorized_session():
+    """
+    HTTP сессия БЕЗ авторизации для негативных тестов.
     """
     session = requests.Session()
     session.headers.update({"Content-Type": "application/json"})
     return session
 
 
+@pytest.fixture(scope="session")
+def unauthorized_client(unauthorized_session):
+    """
+    API клиент БЕЗ авторизации для тестирования безопасности.
+    """
+    return BaseAPIClient(unauthorized_session, settings.api_endpoint)
+
+
+@pytest.fixture(scope="session")
+def posts_client(api_session):
+    """
+    Клиент для работы с WordPress Posts.
+    Основная фикстура для тестов постов.
+    """
+    return PostsClient(api_session, settings.api_endpoint)
+
+
+@pytest.fixture(scope="session")
+def users_client(api_session):
+    """
+    Клиент для работы с WordPress Users.
+    Основная фикстура для тестов пользователей.
+    """
+    return UsersClient(api_session, settings.api_endpoint)
+
+
 @pytest.fixture(scope="function")
 def db_connection():
-    """Подключение к базе данных MySQL"""
+    """
+    Подключение к MySQL базе данных WordPress.
+    Автоматически закрывается после теста.
+    """
     connection = pymysql.connect(
-        **settings.db_connection_params, cursorclass=pymysql.cursors.DictCursor
+        **settings.db_connection_params,
+        cursorclass=pymysql.cursors.DictCursor
     )
     yield connection
     connection.close()
 
 
 @pytest.fixture(scope="function")
-def create_test_post(api_client):
+def db_client(db_connection):
     """
-    Создаёт посты и автоматически их удаляет после теста.
-    С интеграцией Allure и логированием.
+    Клиент для работы с БД WordPress.
+    Предоставляет удобные методы для SQL запросов.
+    """
+    return DBClient(db_connection)
+
+
+@pytest.fixture(scope="function")
+def create_test_post(posts_client):
+    """
+    Создание тестовых постов с автоматической очисткой.
     """
     post_ids = []
 
     def _create_post(title="Test Post", content="Test Content", status="publish"):
-        """Создаёт пост через API"""
-        with allure.step(f"Создание поста через API: '{title}'"):
-            try:
+        """
+        Создаёт пост через API и сохраняет ID для последующей очистки.
+        """
+        with allure.step(f"Создание тестового поста: '{title}'"):
+            post_id = posts_client.create_post(title, content, status)
 
-                response = api_client.post(
-                    f"{settings.api_endpoint}/posts",
-                    json={"title": title, "content": content, "status": status},
-                )
+            if post_id:
+                post_ids.append(post_id)
+                logger.info(f"✅ Тестовый пост создан: ID={post_id}")
+            else:
+                logger.error(f"❌ Не удалось создать пост '{title}'")
 
-                if response.status_code == 201:
-                    post_id = response.json()["id"]
-                    post_ids.append(post_id)
-                    test_data = {
-                        "post_id": post_id,
-                        "title": title,
-                        "content": content,
-                        "status": status,
-                    }
-                    logger.info(f"Пост создан: {post_id}")
-                    allure.attach(
-                        json.dumps(test_data, indent=2, ensure_ascii=False),
-                        name="Created Post Data",
-                        attachment_type=allure.attachment_type.JSON,
-                    )
-                    return post_id
-                else:
-                    logger.error(
-                        f"X_Ошибка при создании поста. Статус: {response.status_code}"
-                    )
-                    return None
-
-            except Exception as e:
-                logger.exception(f"X_Исключение при создании поста: {e}")
-                return None
+            return post_id
 
     yield _create_post
 
-    with allure.step(f"Удаление {len(post_ids)} тестовых постов"):
-
-        for post_id in post_ids:
-            try:
-                response = api_client.delete(
-                    f"{settings.api_endpoint}/posts/{post_id}", params={"force": "true"}
-                )
-
-                if response.status_code == 200:
-                    logger.info(f"__Пост {post_id} успешно удален")
-                else:
-                    logger.warning(
-                        f"⚠ Пост {post_id} не удален. Статус: {response.status_code}"
-                    )
-
-            except Exception as e:
-                logger.warning(f"⚠ Ошибка при удалении поста {post_id}: {e}")
-
-        logger.info(f"__Очистка завершена")
+    if post_ids:
+        with allure.step(f"Очистка: удаление {len(post_ids)} тестовых постов"):
+            for post_id in post_ids:
+                try:
+                    status_code = posts_client.delete_post(post_id, force=True)
+                    if status_code == 200:
+                        logger.info(f"✅ Пост {post_id} удалён")
+                    else:
+                        logger.warning(f"⚠️ Пост {post_id} не удалён (статус {status_code})")
+                except Exception as e:
+                    logger.warning(f"⚠️ Ошибка при удалении поста {post_id}: {e}")
 
 
 @pytest.fixture(scope="function")
-def create_test_user(api_client, db_connection):
+def create_test_user(users_client, db_connection):
     """
-    Создаёт пользователей и автоматически их удаляет после теста.
-    С интеграцией Allure и логированием.
+    Создание тестовых пользователей с автоматической очисткой.
     """
     user_ids = []
 
     def _create_user(
-        username, email, password, first_name="", last_name="", roles=None
+            username,
+            email,
+            password,
+            first_name="",
+            last_name="",
+            roles=None
     ):
+        """
+        Создаёт пользователя через API.
+
+        Returns:
+            ID созданного пользователя
+        """
         if roles is None:
             roles = ["subscriber"]
 
-        with allure.step(
-            f"Создание пользователя через API: '{username}' c ролью '{roles}'"
-        ):
-            user_data = {
-                "username": username,
-                "email": email,
-                "password": password,
-                "first_name": first_name,
-                "last_name": last_name,
-                "roles": roles,
-            }
+        with allure.step(f"Создание тестового пользователя: '{username}'"):
+            user_id = users_client.create_user(
+                username=username,
+                email=email,
+                password=password,
+                first_name=first_name,
+                last_name=last_name,
+                roles=roles
+            )
 
-            response = api_client.post(f"{settings.api_endpoint}/users", json=user_data)
-
-            if response.status_code == 201:
-                user_id = response.json()["id"]
+            if user_id:
                 user_ids.append(user_id)
-                logger.info(f"Пользователь создан: {user_id}")
-
-                test_data = {
-                    "user_id": user_id,
-                    "username": username,
-                    "email": email,
-                    "roles": roles,
-                }
-
-                allure.attach(
-                    json.dumps(test_data, indent=2, ensure_ascii=False),
-                    name="Created User Data",
-                    attachment_type=allure.attachment_type.JSON,
-                )
-
-                return user_id
+                logger.info(f"✅ Тестовый пользователь создан: ID={user_id}")
             else:
-                logger.error(
-                    f"Ошибка при создании пользователя: {response.status_code}"
-                )
-                allure.attach(
-                    str(response.json()),
-                    name="User Creation Error",
-                    attachment_type=allure.attachment_type.TEXT,
-                )
-                return None
+                logger.error(f"❌ Не удалось создать пользователя '{username}'")
+
+            return user_id
 
     yield _create_user
 
-    with allure.step(f"Удаление {len(user_ids)} тестовых пользователей"):
-
-        for user_id in user_ids:
-            try:
-                response = api_client.delete(
-                    f"{settings.api_endpoint}/users/{user_id}",
-                    params={"force": "true", "reassign": "1"},
-                )
-
-                if response.status_code == 200:
-                    logger.info(f"__ Пользователь {user_id} удалён")
-                else:
-                    logger.warning(
-                        f"⚠ Пользователь {user_id} не удалён. Статус: {response.status_code}"
-                    )
-
-            except Exception as e:
-                logger.warning(f"⚠ Ошибка при удалении пользователя {user_id}: {e}")
-
-        logger.info(f"__Очистка пользователей завершена")
+    if user_ids:
+        with allure.step(f"Очистка: удаление {len(user_ids)} тестовых пользователей"):
+            for user_id in user_ids:
+                try:
+                    status_code = users_client.delete_user(user_id, reassign=1, force=True)
+                    if status_code == 200:
+                        logger.info(f"✅ Пользователь {user_id} удалён")
+                    else:
+                        logger.warning(f"⚠️ Пользователь {user_id} не удалён (статус {status_code})")
+                except Exception as e:
+                    logger.warning(f"⚠️ Ошибка при удалении пользователя {user_id}: {e}")
