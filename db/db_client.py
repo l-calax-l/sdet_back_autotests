@@ -1,6 +1,7 @@
+from typing import Optional
+
 import allure
 import pymysql
-from typing import Optional
 
 
 class DBClient:
@@ -10,10 +11,7 @@ class DBClient:
         self.connection = connection
 
     def execute_query(
-            self,
-            query: str,
-            params: tuple = None,
-            fetch_one: bool = True
+        self, query: str, params: tuple = None, fetch_one: bool = True
     ) -> Optional[dict | list[dict]]:
         """
         Выполняет SQL запрос с параметрами.
@@ -41,7 +39,7 @@ class DBClient:
                 allure.attach(
                     f"Title: {result['post_title']}\nStatus: {result['post_status']}",
                     name="DB Post Record",
-                    attachment_type=allure.attachment_type.TEXT
+                    attachment_type=allure.attachment_type.TEXT,
                 )
             return result
 
@@ -56,6 +54,6 @@ class DBClient:
                 allure.attach(
                     f"Login: {result['user_login']}\nEmail: {result['user_email']}",
                     name="DB User Record",
-                    attachment_type=allure.attachment_type.TEXT
+                    attachment_type=allure.attachment_type.TEXT,
                 )
             return result

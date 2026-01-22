@@ -1,5 +1,6 @@
-import allure
 from typing import Optional
+
+import allure
 
 from api.base_client import BaseAPIClient
 from api.endpoints import APIEndpoints
@@ -10,20 +11,13 @@ class PostsClient(BaseAPIClient):
     """Клиент для управления постами WordPress"""
 
     def create_post(
-            self,
-            title: str,
-            content: str,
-            status: str = "publish"
+        self, title: str, content: str, status: str = "publish"
     ) -> Optional[int]:
         """
         Создаёт пост через WordPress REST API.
         """
 
-        post_data = {
-            "title": title,
-            "content": content,
-            "status": status
-        }
+        post_data = {"title": title, "content": content, "status": status}
 
         response = self.post(APIEndpoints.POSTS, json_data=post_data)
 
@@ -32,7 +26,7 @@ class PostsClient(BaseAPIClient):
             allure.attach(
                 f"Post ID: {post_id}\nStatus: {status}",
                 name="Post Created",
-                attachment_type=allure.attachment_type.TEXT
+                attachment_type=allure.attachment_type.TEXT,
             )
             return post_id
         else:
@@ -41,7 +35,7 @@ class PostsClient(BaseAPIClient):
             allure.attach(
                 f"Error Code: {error_code}\nMessage: {error_msg}",
                 name="Creation Failed",
-                attachment_type=allure.attachment_type.TEXT
+                attachment_type=allure.attachment_type.TEXT,
             )
             return None
 

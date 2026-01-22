@@ -1,10 +1,9 @@
 import json
 import logging
-from typing import Optional, Any
+from typing import Any, Optional
 
 import allure
 import requests
-
 
 logger = logging.getLogger(__name__)
 
@@ -28,7 +27,9 @@ class BaseAPIClient:
         except:
             logger.debug(f"Response Text: {response.text[:200]}")
 
-    def _attach_to_allure(self, name: str, content: Any, attachment_type=allure.attachment_type.JSON):
+    def _attach_to_allure(
+        self, name: str, content: Any, attachment_type=allure.attachment_type.JSON
+    ):
         if isinstance(content, (dict, list)):
             content = json.dumps(content, indent=2, ensure_ascii=False)
         allure.attach(str(content), name=name, attachment_type=attachment_type)
@@ -40,7 +41,9 @@ class BaseAPIClient:
         self._log_response(response)
         return response
 
-    def post(self, endpoint: str, json_data: Optional[dict] = None, **kwargs) -> requests.Response:
+    def post(
+        self, endpoint: str, json_data: Optional[dict] = None, **kwargs
+    ) -> requests.Response:
         url = f"{self.base_url}{endpoint}"
         self._log_request("POST", url, json=json_data, **kwargs)
         response = self.session.post(url, json=json_data, **kwargs)
@@ -49,7 +52,9 @@ class BaseAPIClient:
             self._attach_to_allure("Request Body", json_data)
         return response
 
-    def put(self, endpoint: str, json_data: Optional[dict] = None, **kwargs) -> requests.Response:
+    def put(
+        self, endpoint: str, json_data: Optional[dict] = None, **kwargs
+    ) -> requests.Response:
         url = f"{self.base_url}{endpoint}"
         self._log_request("PUT", url, json=json_data, **kwargs)
         response = self.session.put(url, json=json_data, **kwargs)

@@ -1,5 +1,6 @@
 class APIEndpoints:
     """Endpoints для WordPress REST API v2"""
+
     POSTS = "/posts"
 
     @staticmethod
