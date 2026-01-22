@@ -1,11 +1,10 @@
+from typing import Any, Optional
+
 import allure
-from typing import Optional, Any
 
 
 def attach_api_response(
-        response,
-        expected_status: Optional[int] = None,
-        name: str = "API Response"
+    response, expected_status: Optional[int] = None, name: str = "API Response"
 ) -> None:
     """
     Прикрепляет детали API ответа к Allure отчёту.
@@ -23,7 +22,9 @@ def attach_api_response(
     details = f"Status Code: {response.status_code}"
 
     if expected_status:
-        status_match = "MATCH" if response.status_code == expected_status else "MISMATCH"
+        status_match = (
+            "MATCH" if response.status_code == expected_status else "MISMATCH"
+        )
         details += f"\nExpected: {expected_status} ({status_match})"
 
     if error_code:
@@ -38,24 +39,20 @@ def attach_api_response(
     except:
         pass
 
-    allure.attach(
-        details,
-        name=name,
-        attachment_type=allure.attachment_type.TEXT
-    )
+    allure.attach(details, name=name, attachment_type=allure.attachment_type.TEXT)
 
 
 def attach_db_result(
-        result: Optional[dict | list],
-        expected_values: Optional[dict] = None,
-        name: str = "DB Query Result"
+    result: Optional[dict | list],
+    expected_values: Optional[dict] = None,
+    name: str = "DB Query Result",
 ) -> None:
     """Прикрепляет результат БД запроса к Allure отчёту."""
     if not result:
         allure.attach(
             "No data found in database",
             name=name,
-            attachment_type=allure.attachment_type.TEXT
+            attachment_type=allure.attachment_type.TEXT,
         )
         return
 
@@ -84,50 +81,35 @@ def attach_db_result(
         for key, value in expected_values.items():
             details += f"  {key}: {value}\n"
 
-    allure.attach(
-        details,
-        name=name,
-        attachment_type=allure.attachment_type.TEXT
-    )
+    allure.attach(details, name=name, attachment_type=allure.attachment_type.TEXT)
 
 
 def attach_validation_result(
-        field: str,
-        expected: Any,
-        actual: Any,
-        passed: Optional[bool] = None,
-        name: Optional[str] = None
+    field: str,
+    expected: Any,
+    actual: Any,
+    passed: Optional[bool] = None,
+    name: Optional[str] = None,
 ) -> None:
     """Прикрепляет результат валидации поля к Allure отчёту."""
     if passed is None:
-        passed = (expected == actual)
+        passed = expected == actual
 
     status = "PASSED" if passed else "FAILED"
 
-    details = (
-        f"Expected: {expected}\n"
-        f"Actual: {actual}\n"
-        f"\nValidation: {status}"
-    )
+    details = f"Expected: {expected}\n" f"Actual: {actual}\n" f"\nValidation: {status}"
 
     if name is None:
         name = f"Validation: {field}"
 
-    allure.attach(
-        details,
-        name=name,
-        attachment_type=allure.attachment_type.TEXT
-    )
+    allure.attach(details, name=name, attachment_type=allure.attachment_type.TEXT)
 
 
 def attach_count_check(
-        entity: str,
-        expected_count: int,
-        actual_count: int,
-        name: Optional[str] = None
+    entity: str, expected_count: int, actual_count: int, name: Optional[str] = None
 ) -> None:
     """Прикрепляет результат проверки количества записей."""
-    passed = (expected_count == actual_count)
+    passed = expected_count == actual_count
     status = "PASSED" if passed else "FAILED"
 
     details = (
@@ -140,24 +122,4 @@ def attach_count_check(
     if name is None:
         name = f"Count Check: {entity}"
 
-    allure.attach(
-        details,
-        name=name,
-        attachment_type=allure.attachment_type.TEXT
-    )
-
-
-def attach_test_data(
-        data: dict,
-        name: str = "Test Data"
-) -> None:
-    """Прикрепляет тестовые данные к Allure отчёту."""
-    import json
-
-    details = json.dumps(data, indent=2, ensure_ascii=False)
-
-    allure.attach(
-        details,
-        name=name,
-        attachment_type=allure.attachment_type.JSON
-    )
+    allure.attach(details, name=name, attachment_type=allure.attachment_type.TEXT)

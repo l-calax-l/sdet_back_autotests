@@ -6,10 +6,10 @@ import pytest
 import requests
 from requests.auth import HTTPBasicAuth
 
-from config import settings
 from api.base_client import BaseAPIClient
 from api.clients.posts_client import PostsClient
 from api.clients.users_client import UsersClient
+from config import settings
 from db.db_client import DBClient
 
 logger = logging.getLogger(__name__)
@@ -88,8 +88,7 @@ def db_connection():
     Автоматически закрывается после теста.
     """
     connection = pymysql.connect(
-        **settings.db_connection_params,
-        cursorclass=pymysql.cursors.DictCursor
+        **settings.db_connection_params, cursorclass=pymysql.cursors.DictCursor
     )
     yield connection
     connection.close()
@@ -136,7 +135,9 @@ def create_test_post(posts_client):
                     if status_code == 200:
                         logger.info(f"✅ Пост {post_id} удалён")
                     else:
-                        logger.warning(f"⚠️ Пост {post_id} не удалён (статус {status_code})")
+                        logger.warning(
+                            f"⚠️ Пост {post_id} не удалён (статус {status_code})"
+                        )
                 except Exception as e:
                     logger.warning(f"⚠️ Ошибка при удалении поста {post_id}: {e}")
 
@@ -149,12 +150,12 @@ def create_test_user(users_client, db_connection):
     user_ids = []
 
     def _create_user(
-            username,
-            email,
-            password,
-            first_name="",
-            last_name="",
-            roles=None
+        username="testuser_tc",
+        email="original@example.com",
+        password="Test123!",
+        first_name="Original",
+        last_name="Name",
+        roles=None,
     ):
         """
         Создаёт пользователя через API.
@@ -172,7 +173,7 @@ def create_test_user(users_client, db_connection):
                 password=password,
                 first_name=first_name,
                 last_name=last_name,
-                roles=roles
+                roles=roles,
             )
 
             if user_id:
@@ -189,10 +190,14 @@ def create_test_user(users_client, db_connection):
         with allure.step(f"Очистка: удаление {len(user_ids)} тестовых пользователей"):
             for user_id in user_ids:
                 try:
-                    status_code = users_client.delete_user(user_id, reassign=1, force=True)
+                    status_code = users_client.delete_user(
+                        user_id, reassign=1, force=True
+                    )
                     if status_code == 200:
                         logger.info(f"✅ Пользователь {user_id} удалён")
                     else:
-                        logger.warning(f"⚠️ Пользователь {user_id} не удалён (статус {status_code})")
+                        logger.warning(
+                            f"⚠️ Пользователь {user_id} не удалён (статус {status_code})"
+                        )
                 except Exception as e:
                     logger.warning(f"⚠️ Ошибка при удалении пользователя {user_id}: {e}")
