@@ -79,7 +79,6 @@ def test_tc05_update_post_with_invalid_status(
         status_code = posts_client.update_post(post_id, {"status": invalid_status})
 
     with allure.step("Проверить HTTP Status: 400 или 422"):
-
         assert status_code in [
             400,
             422,
@@ -95,7 +94,6 @@ def test_tc05_update_post_with_invalid_status(
         )
 
         assert result is not None, f"Пост ID={post_id} не найден в БД"
-
         assert (
             result["post_status"] == "publish"
         ), f"Статус должен остаться 'publish', в БД: '{result['post_status']}'"
@@ -118,7 +116,6 @@ def test_tc06_double_delete_post(posts_client, db_client, create_test_post):
 
     with allure.step("Шаг 1b: Первое удаление - DELETE запрос"):
         status_code_1 = posts_client.delete_post(post_id, force=False)
-
         assert status_code_1 == 200, f"Ожидался статус 200 OK, получен {status_code_1}"
 
     with allure.step("Шаг 1c: Проверка в БД после первого удаления"):
@@ -138,7 +135,6 @@ def test_tc06_double_delete_post(posts_client, db_client, create_test_post):
         status_code_2 = posts_client.delete_post(post_id, force=False)
 
         passed = status_code_2 in [200, 404, 410]
-
         assert passed, f"Ожидался статус 200/404/410, получен {status_code_2}"
 
     with allure.step("Шаг 2b: Проверить ответ второго DELETE"):
@@ -153,7 +149,6 @@ def test_tc06_double_delete_post(posts_client, db_client, create_test_post):
         assert (
             result is not None
         ), f"Пост ID={post_id} не должен быть удалён физически из БД"
-
         assert (
             result["post_status"] == "trash"
         ), f"Статус должен остаться 'trash', в БД: '{result['post_status']}'"

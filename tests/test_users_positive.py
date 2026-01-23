@@ -49,7 +49,6 @@ def test_tc07_create_user_and_verify_in_db(users_client, db_client, create_test_
         assert (
             result["user_login"] == username
         ), f"Логин не совпадает. Ожидалось: '{username}', в БД: '{result['user_login']}'"
-
         assert (
             result["user_email"] == email
         ), f"Email не совпадает. Ожидалось: '{email}', в БД: '{result['user_email']}'"
@@ -110,7 +109,6 @@ def test_tc08_update_user_profile_and_verify_in_db(
 
     with allure.step(f"Отправить POST запрос на /wp/v2/users/{user_id}"):
         status_code = users_client.update_user(user_id, update_data)
-
         assert status_code == 200, f"Ожидался статус 200 OK, получен {status_code}"
 
     with allure.step("Проверка обновления email в БД"):
@@ -127,7 +125,6 @@ def test_tc08_update_user_profile_and_verify_in_db(
         assert (
             result is not None
         ), f"Пользователь с email '{update_data['email']}' не найден в БД"
-
         assert (
             result["user_email"] == update_data["email"]
         ), f"Email не обновился. Ожидалось: '{update_data['email']}', в БД: '{result['user_email']}'"
@@ -157,7 +154,6 @@ def test_tc08_update_user_profile_and_verify_in_db(
         assert (
             meta_dict.get("first_name") == update_data["first_name"]
         ), f"first_name не обновился. Ожидалось: '{update_data['first_name']}', в БД: '{meta_dict.get('first_name')}'"
-
         assert (
             meta_dict.get("last_name") == update_data["last_name"]
         ), f"last_name не обновился. Ожидалось: '{update_data['last_name']}', в БД: '{meta_dict.get('last_name')}'"
@@ -185,8 +181,6 @@ def test_tc09_delete_user_and_verify_in_db(users_client, db_client, create_test_
 
     with allure.step(f"Отправить DELETE запрос на /wp/v2/users/{user_id}"):
         status_code = users_client.delete_user(user_id, reassign=1, force=True)
-
-    with allure.step("Проверить HTTP Status: 200 OK"):
         assert status_code == 200, f"Ожидался статус 200 OK, получен {status_code}"
 
     with allure.step("Выполнить SQL запрос для проверки удаления"):

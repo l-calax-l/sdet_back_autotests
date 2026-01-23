@@ -42,27 +42,6 @@
 
 ---
 
-## 📁 Структура проекта
-
-```
-sdet_back_autotests/
-├── .env                        # Переменные окружения (не в Git)
-├── .gitignore                  # Игнорируемые файлы
-├── docker-compose.yml          # Docker конфигурация (WordPress + MySQL)
-├── config.py                   # Pydantic Settings конфигурация
-├── conftest.py                 # Pytest фикстуры
-├── requirements.txt            # Python зависимости
-├── tests/                      # Тесты
-│   ├── test_posts_positive.py      # TC-001, TC-002, TC-003
-│   ├── test_posts_negative.py      # TC-004, TC-005, TC-006
-│   ├── test_users_positive.py      # TC-007, TC-008, TC-009
-│   └── test_users_negative.py      # TC-010, TC-011, TC-012
-└── utils/                      # Вспомогательные модули
-    ├── __init__.py
-    └── helpers.py                  # Функции для работы с API и БД
-```
-
----
 
 ## ⚙️ Установка и настройка
 
@@ -181,7 +160,7 @@ pytest tests/test_posts_positive.py::test_tc001_create_post_and_verify_in_db -v
 ### Известные проблемы:
 
 - **TC-011** (XFAIL): WordPress возвращает 500 вместо 4xx при попытке создать пользователя с существующим email. Это баг WordPress API, функционально constraint работает корректно.
-**Файл теста:**`tests/test_users_negative.py:93`
+**Файл теста:**`tests/test_users_negative.py:71`
 ---
 
 

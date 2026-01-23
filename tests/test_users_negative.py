@@ -30,6 +30,7 @@ def test_tc10_create_user_without_privileges(db_client, unauthorized_client):
 
     with allure.step("Отправить POST запрос на /wp/v2/users БЕЗ прав администратора"):
         response = unauthorized_client.post(APIEndpoints.USERS, json_data=user_data)
+
         attach_api_response(response, expected_status=401)
 
         assert (
@@ -40,7 +41,6 @@ def test_tc10_create_user_without_privileges(db_client, unauthorized_client):
         "Проверить код ошибки 'не разрешено создавать новых пользователей'"
     ):
         error_code = ResponseParser.get_error_code(response)
-
         assert (
             "rest_cannot_create_user" in error_code.lower()
         ), f"Сообщение должно содержать 'rest_cannot_create_user', получено: '{error_code}'"

@@ -20,7 +20,6 @@ def test_tc001_create_post_and_verify_in_db(posts_client, db_client, create_test
 
     with allure.step("Отправить POST запрос на /wp/v2/posts"):
         post_id = create_test_post(title=title, content=content, status=status)
-
         assert post_id is not None, "Не удалось создать пост через API"
 
     with allure.step("Проверить корректность данных поста в БД"):
@@ -33,19 +32,15 @@ def test_tc001_create_post_and_verify_in_db(posts_client, db_client, create_test
         )
 
         assert result is not None, f"Пост ID={post_id} не найден в таблице wp_posts"
-
         assert (
             result["post_title"] == title
         ), f"Заголовок не совпадает. Ожидалось: '{title}', в БД: '{result['post_title']}'"
-
         assert (
             content in result["post_content"]
         ), f"Контент не найден в БД. Ожидалось: '{content}'"
-
         assert (
             result["post_status"] == status
         ), f"Статус не совпадает. Ожидалось: '{status}', в БД: '{result['post_status']}'"
-
         assert (
             result["post_author"] > 0
         ), f"Автор не установлен. ID автора: {result['post_author']}"
@@ -73,7 +68,6 @@ def test_tc02_update_post_title_and_verify_in_db(
 
     with allure.step(f"Отправить PUT запрос на /wp/v2/posts/{post_id}"):
         status_code = posts_client.update_post(post_id, {"title": new_title})
-
         assert status_code == 200, f"Ожидался статус 200 OK, получен {status_code}"
 
     with allure.step("Проверить корректность данных поста в БД"):
@@ -86,7 +80,6 @@ def test_tc02_update_post_title_and_verify_in_db(
         )
 
         assert result is not None, f"Пост ID={post_id} не найден в БД"
-
         assert (
             result["post_title"] == new_title
         ), f"Заголовок не обновился. Ожидалось: '{new_title}', в БД: '{result['post_title']}'"
@@ -111,7 +104,6 @@ def test_tc03_delete_post_and_verify_trash_status_in_db(
 
     with allure.step(f"Отправить DELETE запрос на /wp/v2/posts/{post_id}"):
         status_code = posts_client.delete_post(post_id, force=False)
-
         assert status_code == 200, f"Ожидался статус 200 OK, получен {status_code}"
 
     with allure.step("Проверить корректность данных поста в БД"):
@@ -124,7 +116,6 @@ def test_tc03_delete_post_and_verify_trash_status_in_db(
         )
 
         assert result is not None, f"Пост ID={post_id} не найден в БД"
-
         assert (
             result["post_status"] == "trash"
         ), f"Ожидался статус 'trash', в БД: '{result['post_status']}'"
