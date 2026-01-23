@@ -13,7 +13,7 @@ class ResponseParser:
         """
         try:
             return response.json().get("id")
-        except:
+        except (ValueError, requests.exceptions.JSONDecodeError):
             return None
 
     @staticmethod
@@ -23,7 +23,7 @@ class ResponseParser:
         """
         try:
             return response.json().get("code", "").lower()
-        except:
+        except (ValueError, requests.exceptions.JSONDecodeError):
             return ""
 
     @staticmethod
@@ -31,7 +31,7 @@ class ResponseParser:
         """Извлекает текст ошибки"""
         try:
             return response.json().get("message", "")
-        except:
+        except (ValueError, requests.exceptions.JSONDecodeError):
             return ""
 
     @staticmethod
@@ -39,7 +39,7 @@ class ResponseParser:
         """Извлекает статус (publish, draft, trash)"""
         try:
             return response.json().get("status")
-        except:
+        except (ValueError, requests.exceptions.JSONDecodeError):
             return None
 
     @staticmethod
@@ -52,5 +52,5 @@ class ResponseParser:
         """Возвращает полный JSON ответ"""
         try:
             return response.json()
-        except:
+        except (ValueError, requests.exceptions.JSONDecodeError):
             return {}

@@ -3,8 +3,11 @@ import allure
 from api.endpoints import APIEndpoints
 from api.response_parser import ResponseParser
 from db.queries import SQLQueries
-from utils.allure_helpers import (attach_api_response, attach_count_check,
-                                  attach_db_result, attach_validation_result)
+from utils.allure_helpers import (
+    attach_api_response,
+    attach_count_check,
+    attach_db_result,
+)
 
 
 @allure.title("TC-004: Создание поста через API без авторизации")
@@ -32,13 +35,6 @@ def test_tc04_create_post_without_authorization(db_client, unauthorized_client):
         ), f"Ожидался статус 401 Unauthorized, получен {response.status_code}"
 
         error_code = ResponseParser.get_error_code(response)
-
-        attach_validation_result(
-            field="error_code",
-            expected="rest_cannot_create",
-            actual=error_code,
-            passed=("rest_cannot_create" in error_code),
-        )
 
         assert (
             "rest_cannot_create" in error_code
@@ -83,12 +79,6 @@ def test_tc05_update_post_with_invalid_status(
         status_code = posts_client.update_post(post_id, {"status": invalid_status})
 
     with allure.step("Проверить HTTP Status: 400 или 422"):
-        attach_validation_result(
-            field="status_code",
-            expected="400 or 422",
-            actual=status_code,
-            passed=(status_code in [400, 422]),
-        )
 
         assert status_code in [
             400,
@@ -129,13 +119,6 @@ def test_tc06_double_delete_post(posts_client, db_client, create_test_post):
     with allure.step("Шаг 1b: Первое удаление - DELETE запрос"):
         status_code_1 = posts_client.delete_post(post_id, force=False)
 
-        attach_validation_result(
-            field="first_delete_status",
-            expected=200,
-            actual=status_code_1,
-            name="First DELETE Response",
-        )
-
         assert status_code_1 == 200, f"Ожидался статус 200 OK, получен {status_code_1}"
 
     with allure.step("Шаг 1c: Проверка в БД после первого удаления"):
@@ -155,14 +138,6 @@ def test_tc06_double_delete_post(posts_client, db_client, create_test_post):
         status_code_2 = posts_client.delete_post(post_id, force=False)
 
         passed = status_code_2 in [200, 404, 410]
-
-        attach_validation_result(
-            field="second_delete_status",
-            expected="200, 404, or 410",
-            actual=status_code_2,
-            passed=passed,
-            name="Second DELETE Response",
-        )
 
         assert passed, f"Ожидался статус 200/404/410, получен {status_code_2}"
 

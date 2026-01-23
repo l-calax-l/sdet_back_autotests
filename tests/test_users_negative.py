@@ -4,8 +4,11 @@ import pytest
 from api.endpoints import APIEndpoints
 from api.response_parser import ResponseParser
 from db.queries import SQLQueries
-from utils.allure_helpers import (attach_api_response, attach_count_check,
-                                  attach_db_result, attach_validation_result)
+from utils.allure_helpers import (
+    attach_api_response,
+    attach_count_check,
+    attach_db_result,
+)
 
 
 @allure.title("TC-010: Создание пользователя БЕЗ прав")
@@ -37,13 +40,6 @@ def test_tc10_create_user_without_privileges(db_client, unauthorized_client):
         "Проверить код ошибки 'не разрешено создавать новых пользователей'"
     ):
         error_code = ResponseParser.get_error_code(response)
-
-        attach_validation_result(
-            field="error_code",
-            expected="rest_cannot_create_user",
-            actual=error_code,
-            passed=("cannot_create" in error_code.lower()),
-        )
 
         assert (
             "rest_cannot_create_user" in error_code.lower()

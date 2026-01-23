@@ -1,6 +1,7 @@
 from typing import Optional
 
 import allure
+import requests
 
 from api.base_client import BaseAPIClient
 from api.endpoints import APIEndpoints
@@ -67,13 +68,13 @@ class UsersClient(BaseAPIClient):
             response = self.post(endpoint, json_data=update_data)
             return response.status_code
 
-    def delete_user(self, user_id: int, reassign: int = 1, force: bool = True) -> int:
+    def delete_user(self, user_id: int, reassign: int = 1, force: bool = False) -> int:
         """
         Удаляет пользователя.
         """
         with allure.step(f"API: Удаление пользователя ID={user_id}"):
             endpoint = APIEndpoints.user_by_id(user_id)
-            params = {"force": "true", "reassign": str(reassign)}
+            params = {"force": "true" if force else "false", "reassign": str(reassign)}
             response = self.delete(endpoint, params=params)
             return response.status_code
 

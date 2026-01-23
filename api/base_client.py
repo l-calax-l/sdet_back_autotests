@@ -15,20 +15,23 @@ class BaseAPIClient:
         self.session = session
         self.base_url = base_url
 
-    def _log_request(self, method: str, url: str, **kwargs):
+    @staticmethod
+    def _log_request(method: str, url: str, **kwargs):
         logger.info(f"{method.upper()} {url}")
         if kwargs.get("json"):
             logger.debug(f"Request Body: {kwargs['json']}")
 
-    def _log_response(self, response: requests.Response):
+    @staticmethod
+    def _log_response(response: requests.Response) -> None:
         logger.info(f"Response Status: {response.status_code}")
         try:
             logger.debug(f"Response Body: {response.json()}")
-        except:
+        except (ValueError, requests.exceptions.JSONDecodeError):
             logger.debug(f"Response Text: {response.text[:200]}")
 
+    @staticmethod
     def _attach_to_allure(
-        self, name: str, content: Any, attachment_type=allure.attachment_type.JSON
+        name: str, content: Any, attachment_type=allure.attachment_type.JSON
     ):
         if isinstance(content, (dict, list)):
             content = json.dumps(content, indent=2, ensure_ascii=False)

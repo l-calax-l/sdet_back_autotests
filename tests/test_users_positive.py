@@ -46,14 +46,6 @@ def test_tc07_create_user_and_verify_in_db(users_client, db_client, create_test_
             name="DB User Record",
         )
 
-        attach_validation_result(
-            field="user_login", expected=username, actual=result["user_login"]
-        )
-
-        attach_validation_result(
-            field="user_email", expected=email, actual=result["user_email"]
-        )
-
         assert (
             result["user_login"] == username
         ), f"Логин не совпадает. Ожидалось: '{username}', в БД: '{result['user_login']}'"
@@ -119,8 +111,6 @@ def test_tc08_update_user_profile_and_verify_in_db(
     with allure.step(f"Отправить POST запрос на /wp/v2/users/{user_id}"):
         status_code = users_client.update_user(user_id, update_data)
 
-        attach_validation_result(field="status_code", expected=200, actual=status_code)
-
         assert status_code == 200, f"Ожидался статус 200 OK, получен {status_code}"
 
     with allure.step("Проверка обновления email в БД"):
@@ -137,12 +127,6 @@ def test_tc08_update_user_profile_and_verify_in_db(
         assert (
             result is not None
         ), f"Пользователь с email '{update_data['email']}' не найден в БД"
-
-        attach_validation_result(
-            field="user_email",
-            expected=update_data["email"],
-            actual=result["user_email"],
-        )
 
         assert (
             result["user_email"] == update_data["email"]
@@ -203,8 +187,6 @@ def test_tc09_delete_user_and_verify_in_db(users_client, db_client, create_test_
         status_code = users_client.delete_user(user_id, reassign=1, force=True)
 
     with allure.step("Проверить HTTP Status: 200 OK"):
-        attach_validation_result(field="status_code", expected=200, actual=status_code)
-
         assert status_code == 200, f"Ожидался статус 200 OK, получен {status_code}"
 
     with allure.step("Выполнить SQL запрос для проверки удаления"):

@@ -108,28 +108,28 @@ def create_test_post(posts_client):
     """
     Создание тестовых постов с автоматической очисткой.
     """
-    post_ids = []
+    created_post_ids = []
 
     def _create_post(title="Test Post", content="Test Content", status="publish"):
         """
         Создаёт пост через API и сохраняет ID для последующей очистки.
         """
         with allure.step(f"Создание тестового поста: '{title}'"):
-            post_id = posts_client.create_post(title, content, status)
+            new_post_id = posts_client.create_post(title, content, status)
 
-            if post_id:
-                post_ids.append(post_id)
-                logger.info(f"✅ Тестовый пост создан: ID={post_id}")
+            if new_post_id:
+                created_post_ids.append(new_post_id)
+                logger.info(f"✅ Тестовый пост создан: ID={new_post_id}")
             else:
                 logger.error(f"❌ Не удалось создать пост '{title}'")
 
-            return post_id
+            return new_post_id
 
     yield _create_post
 
-    if post_ids:
-        with allure.step(f"Очистка: удаление {len(post_ids)} тестовых постов"):
-            for post_id in post_ids:
+    if created_post_ids:
+        with allure.step(f"Очистка: удаление {len(created_post_ids)} тестовых постов"):
+            for post_id in created_post_ids:
                 try:
                     status_code = posts_client.delete_post(post_id, force=True)
                     if status_code == 200:
@@ -147,7 +147,7 @@ def create_test_user(users_client, db_connection):
     """
     Создание тестовых пользователей с автоматической очисткой.
     """
-    user_ids = []
+    created_user_ids = []
 
     def _create_user(
         username="testuser_tc",
@@ -167,7 +167,7 @@ def create_test_user(users_client, db_connection):
             roles = ["subscriber"]
 
         with allure.step(f"Создание тестового пользователя: '{username}'"):
-            user_id = users_client.create_user(
+            new_user_id = users_client.create_user(
                 username=username,
                 email=email,
                 password=password,
@@ -176,19 +176,21 @@ def create_test_user(users_client, db_connection):
                 roles=roles,
             )
 
-            if user_id:
-                user_ids.append(user_id)
-                logger.info(f"✅ Тестовый пользователь создан: ID={user_id}")
+            if new_user_id:
+                created_user_ids.append(new_user_id)
+                logger.info(f"✅ Тестовый пользователь создан: ID={new_user_id}")
             else:
                 logger.error(f"❌ Не удалось создать пользователя '{username}'")
 
-            return user_id
+            return new_user_id
 
     yield _create_user
 
-    if user_ids:
-        with allure.step(f"Очистка: удаление {len(user_ids)} тестовых пользователей"):
-            for user_id in user_ids:
+    if created_user_ids:
+        with allure.step(
+            f"Очистка: удаление {len(created_user_ids)} тестовых пользователей"
+        ):
+            for user_id in created_user_ids:
                 try:
                     status_code = users_client.delete_user(
                         user_id, reassign=1, force=True

@@ -36,7 +36,7 @@ def attach_api_response(
         if len(response.text) > 200:
             response_body += "..."
         details += f"\n\nResponse Body:\n{response_body}"
-    except:
+    except (AttributeError, UnicodeDecodeError):
         pass
 
     allure.attach(details, name=name, attachment_type=allure.attachment_type.TEXT)
