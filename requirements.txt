@@ -7,3 +7,4 @@ pydantic-settings
 python-dotenv
 black
 flake8
+faker

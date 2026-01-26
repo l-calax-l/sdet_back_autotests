@@ -1,7 +1,10 @@
 import allure
+from faker import Faker
 
 from db.queries import SQLQueries
 from utils.allure_helpers import attach_db_result, attach_validation_result
+
+fake = Faker()
 
 
 @allure.title("TC-007: Создание пользователя через API")
@@ -12,46 +15,49 @@ from utils.allure_helpers import attach_db_result, attach_validation_result
 @allure.feature("Users")
 @allure.story("CRUD Operations")
 @allure.tag("positive", "api", "database")
-def test_tc07_create_user_and_verify_in_db(users_client, db_client, create_test_user):
+def test_tc07_create_user(users_client, db_client, new_user_cleanup):
 
-    username = "testuser_sdet_001"
-    email = "testuser001@example.com"
-    password = "Test123!Secure"
-    first_name = "Test"
-    last_name = "User"
-    roles = ["subscriber"]
+    username = fake.user_name()
+    email = fake.email()
+    user_data = {
+        "username": username,
+        "email": email,
+        "password": "Test123!Secure",
+        "first_name": "Test",
+        "last_name": "User",
+        "roles": ["subscriber"],
+    }
 
-    with allure.step("Отправить POST запрос на /wp/v2/users"):
-        user_id = create_test_user(
-            username=username,
-            email=email,
-            password=password,
-            first_name=first_name,
-            last_name=last_name,
-            roles=roles,
-        )
-
-        assert user_id is not None, "Не удалось создать пользователя через API"
-
-    with allure.step("Проверка записи пользователя в БД"):
-        result = db_client.execute_query(SQLQueries.GET_USER_BY_ID, (user_id,))
+    with allure.step("Отправить POST запрос на создание пользователя /wp/v2/users"):
+        response = users_client.create_user(**user_data)
 
         assert (
-            result is not None
+            response.status_code == 201
+        ), f"Ожидалось 201, получен {response.status_code}"
+
+    user_id = response.json()["id"]
+    new_user_cleanup.append(user_id)
+
+    with allure.step(f"Проверка записи пользователя {user_id} в БД"):
+        db_user = db_client.execute_query(SQLQueries.GET_USER_BY_ID, (user_id,))
+        attach_db_result(
+            db_user,
+            expected_values={
+                "username": user_data["username"],
+                "email": user_data["email"],
+            },
+        )
+
+        assert (
+            db_user["ID"] == user_id
         ), f"Пользователь ID={user_id} не найден в таблице wp_users"
 
-        attach_db_result(
-            result=result,
-            expected_values={"user_login": username, "user_email": email},
-            name="DB User Record",
-        )
-
         assert (
-            result["user_login"] == username
-        ), f"Логин не совпадает. Ожидалось: '{username}', в БД: '{result['user_login']}'"
+            db_user["user_login"] == user_data["username"]
+        ), f"Логин не совпадает. Ожидалось: '{user_data["username"]}', в БД: '{db_user['user_login']}'"
         assert (
-            result["user_email"] == email
-        ), f"Email не совпадает. Ожидалось: '{email}', в БД: '{result['user_email']}'"
+            db_user["user_email"] == user_data["email"]
+        ), f"Email не совпадает. Ожидалось: '{user_data["email"]}', в БД: '{db_user['user_email']}'"
 
     with allure.step("Проверка роли пользователя в БД"):
         meta_result = db_client.execute_query(
@@ -85,62 +91,51 @@ def test_tc07_create_user_and_verify_in_db(users_client, db_client, create_test_
 @allure.feature("Users")
 @allure.story("CRUD Operations")
 @allure.tag("positive", "api", "database")
-def test_tc08_update_user_profile_and_verify_in_db(
-    users_client, db_client, create_test_user
-):
+def test_tc08_update_user_profile(users_client, db_client, create_test_user):
 
-    username = "testuser_tc08"
-    original_email = "original_tc08@example.com"
-
-    with allure.step("Создать пользователя через API"):
-        user_id = create_test_user(
-            username=username,
-            email=original_email,
-            password="Test123!",
-            first_name="OriginalFirst",
-            last_name="OriginalLast",
-        )
-
+    user_id = create_test_user
     update_data = {
         "first_name": "UpdatedFirstName",
         "last_name": "UpdatedLastName",
-        "email": "newemail001@example.com",
+        "email": fake.email(),
     }
 
-    with allure.step(f"Отправить POST запрос на /wp/v2/users/{user_id}"):
-        status_code = users_client.update_user(user_id, update_data)
-        assert status_code == 200, f"Ожидался статус 200 OK, получен {status_code}"
+    with allure.step(
+        f"Отправить POST запрос на изменение данных /wp/v2/users/{user_id}"
+    ):
+        response = users_client.update_user(user_id, update_data)
+        assert (
+            response.status_code == 200
+        ), f"Ожидался статус 200, получен {response.status_code}"
 
     with allure.step("Проверка обновления email в БД"):
-        result = db_client.execute_query(
-            SQLQueries.GET_USER_BY_EMAIL, (update_data["email"],)
-        )
+        db_user = db_client.execute_query(SQLQueries.GET_USER_BY_ID, (user_id,))
 
         attach_db_result(
-            result=result,
+            result=db_user,
             expected_values={"user_email": update_data["email"]},
             name="Updated User Email",
         )
 
         assert (
-            result is not None
+            db_user is not None
         ), f"Пользователь с email '{update_data['email']}' не найден в БД"
         assert (
-            result["user_email"] == update_data["email"]
-        ), f"Email не обновился. Ожидалось: '{update_data['email']}', в БД: '{result['user_email']}'"
+            db_user["user_email"] == update_data["email"]
+        ), f"Email не обновился. Ожидалось: '{update_data['email']}', в БД: '{db_user['user_email']}'"
 
     with allure.step("Проверить first_name и last_name в wp_usermeta"):
-        meta_result = db_client.execute_query(
+        db_user_meta = db_client.execute_query(
             SQLQueries.GET_USER_META,
             (user_id, ("first_name", "last_name")),
             fetch_one=False,
         )
 
         assert (
-            meta_result is not None and len(meta_result) > 0
+            db_user_meta is not None and len(db_user_meta) > 0
         ), f"Не найдены мета-данные для пользователя ID={user_id}"
 
-        meta_dict = {item["meta_key"]: item["meta_value"] for item in meta_result}
+        meta_dict = {item["meta_key"]: item["meta_value"] for item in db_user_meta}
 
         attach_db_result(
             result=meta_dict,
@@ -165,29 +160,21 @@ def test_tc08_update_user_profile_and_verify_in_db(
 @allure.feature("Users")
 @allure.story("CRUD Operations")
 @allure.tag("positive", "api", "database")
-def test_tc09_delete_user_and_verify_in_db(users_client, db_client, create_test_user):
+def test_tc09_delete_user(users_client, db_client, create_test_user):
 
-    username = "testuser_tc09_delete"
-    email = "delete_tc09@example.com"
-
-    with allure.step("Создать пользователя через API"):
-        user_id = create_test_user(
-            username=username,
-            email=email,
-            password="Test123!",
-            first_name="ToDelete",
-            last_name="User",
-        )
+    user_id = create_test_user
 
     with allure.step(f"Отправить DELETE запрос на /wp/v2/users/{user_id}"):
-        status_code = users_client.delete_user(user_id, reassign=1, force=True)
-        assert status_code == 200, f"Ожидался статус 200 OK, получен {status_code}"
+        response = users_client.delete_user(user_id, reassign=1, force=True)
+        assert (
+            response.status_code == 200
+        ), f"Ожидался статус 200 OK, получен {response.status_code}"
 
-    with allure.step("Выполнить SQL запрос для проверки удаления"):
-        result = db_client.execute_query(SQLQueries.GET_USER_BY_ID, (user_id,))
+    with allure.step("Проверить удаление данных пользователя в БД"):
+        db_user = db_client.execute_query(SQLQueries.GET_USER_BY_ID, (user_id,))
 
-        attach_db_result(result=result, name="User Record After Delete")
+        attach_db_result(result=db_user, name="User Record After Delete")
 
         assert (
-            result is None
+            db_user is None
         ), f"Пользователь ID={user_id} не должен существовать в БД после удаления"

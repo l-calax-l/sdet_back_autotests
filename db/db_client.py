@@ -27,33 +27,3 @@ class DBClient:
                 return cursor.fetchone()
             else:
                 return cursor.fetchall()
-
-    def get_post_by_id(self, post_id: int) -> Optional[dict]:
-        """Получает пост по ID"""
-        from db.queries import SQLQueries
-
-        with allure.step(f"DB: Получение поста ID={post_id}"):
-            result = self.execute_query(SQLQueries.GET_POST_BY_ID, (post_id,))
-
-            if result:
-                allure.attach(
-                    f"Title: {result['post_title']}\nStatus: {result['post_status']}",
-                    name="DB Post Record",
-                    attachment_type=allure.attachment_type.TEXT,
-                )
-            return result
-
-    def get_user_by_id(self, user_id: int) -> Optional[dict]:
-        """Получает пользователя по ID"""
-        from db.queries import SQLQueries
-
-        with allure.step(f"DB: Получение пользователя ID={user_id}"):
-            result = self.execute_query(SQLQueries.GET_USER_BY_ID, (user_id,))
-
-            if result:
-                allure.attach(
-                    f"Login: {result['user_login']}\nEmail: {result['user_email']}",
-                    name="DB User Record",
-                    attachment_type=allure.attachment_type.TEXT,
-                )
-            return result

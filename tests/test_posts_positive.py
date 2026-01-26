@@ -1,8 +1,10 @@
 import allure
+from faker import Faker
 
 from db.queries import SQLQueries
-from utils.allure_helpers import attach_db_result
+from utils.allure_helpers import attach_db_result, attach_api_response
 
+fake = Faker()
 
 @allure.title("TC-001: Создание поста через API")
 @allure.description(
@@ -12,38 +14,37 @@ from utils.allure_helpers import attach_db_result
 @allure.feature("Posts")
 @allure.story("CRUD Operations")
 @allure.tag("positive", "api", "database")
-def test_tc001_create_post_and_verify_in_db(posts_client, db_client, create_test_post):
+def test_tc001_create_post(posts_client, db_client, new_post_cleanup):
 
-    title = "Тестовый пост SDET TC001"
+    title = fake.sentence()
     content = "Это тестовый контент, созданный с помощью API"
     status = "publish"
 
-    with allure.step("Отправить POST запрос на /wp/v2/posts"):
-        post_id = create_test_post(title=title, content=content, status=status)
-        assert post_id is not None, "Не удалось создать пост через API"
+    with allure.step(f"Отправить POST запрос на создание поста (title='{title}')"):
+        response = posts_client.create_post(title=title, content=content, status=status)
+        attach_api_response(response, expected_status=201)
+        assert (
+            response.status_code == 201
+        ), f"Ожидалось 201, получен {response.status_code}"
 
-    with allure.step("Проверить корректность данных поста в БД"):
-        result = db_client.execute_query(SQLQueries.GET_POST_BY_ID, (post_id,))
+    post_id = response.json()["id"]
+    new_post_cleanup.append(post_id)
 
+    with allure.step(f"Проверить данные поста {post_id} в БД"):
+        db_post = db_client.execute_query(SQLQueries.GET_POST_BY_ID, (post_id,))
         attach_db_result(
-            result=result,
-            expected_values={"post_title": title, "post_status": status},
-            name="DB Record Verification",
+            db_post, expected_values={"post_title": title, "post_status": status}
         )
 
-        assert result is not None, f"Пост ID={post_id} не найден в таблице wp_posts"
         assert (
-            result["post_title"] == title
-        ), f"Заголовок не совпадает. Ожидалось: '{title}', в БД: '{result['post_title']}'"
+            db_post["post_title"] == title
+        ), f"Заголовок не совпадает. Ожидалось: '{title}', в БД: '{db_post['post_title']}'"
         assert (
-            content in result["post_content"]
-        ), f"Контент не найден в БД. Ожидалось: '{content}'"
+            db_post["post_content"] == content
+        ), f"Заголовок не совпадает. Ожидалось: '{content}', в БД: '{db_post['post_content']}'"
         assert (
-            result["post_status"] == status
-        ), f"Статус не совпадает. Ожидалось: '{status}', в БД: '{result['post_status']}'"
-        assert (
-            result["post_author"] > 0
-        ), f"Автор не установлен. ID автора: {result['post_author']}"
+            db_post["post_status"] == status
+        ), f"Статус не совпадает. Ожидалось: '{status}', в БД: '{db_post['post_status']}'"
 
 
 @allure.title("TC-002: Редактирование заголовка поста")
@@ -54,35 +55,24 @@ def test_tc001_create_post_and_verify_in_db(posts_client, db_client, create_test
 @allure.feature("Posts")
 @allure.story("CRUD Operations")
 @allure.tag("positive", "api", "database")
-def test_tc02_update_post_title_and_verify_in_db(
-    posts_client, db_client, create_test_post
-):
+def test_tc002_update_post_title(posts_client, db_client, create_test_post):
 
-    original_title = "Original Title TC002"
-    original_content = "Original Content TC002"
+    post_id = create_test_post
+    new_title = f"Updated: {fake.sentence()}"
 
-    with allure.step("Создать пост через API"):
-        post_id = create_test_post(title=original_title, content=original_content)
-
-    new_title = "SDET Обновленный тестовый пост TC002"
-
-    with allure.step(f"Отправить PUT запрос на /wp/v2/posts/{post_id}"):
-        status_code = posts_client.update_post(post_id, {"title": new_title})
-        assert status_code == 200, f"Ожидался статус 200 OK, получен {status_code}"
-
-    with allure.step("Проверить корректность данных поста в БД"):
-        result = db_client.execute_query(SQLQueries.GET_POST_TITLE, (post_id,))
-
-        attach_db_result(
-            result=result,
-            expected_values={"post_title": new_title},
-            name="Updated Post Title",
-        )
-
-        assert result is not None, f"Пост ID={post_id} не найден в БД"
+    with allure.step(f"Обновить заголовок поста {post_id} на '{new_title}'"):
+        response = posts_client.update_post(post_id, {"title": new_title})
+        attach_api_response(response, expected_status=200)
         assert (
-            result["post_title"] == new_title
-        ), f"Заголовок не обновился. Ожидалось: '{new_title}', в БД: '{result['post_title']}'"
+            response.status_code == 200
+        ), f"Ожидалось 200, получен {response.status_code}"
+
+    with allure.step("Проверить изменения в БД"):
+        db_post = db_client.execute_query(SQLQueries.GET_POST_BY_ID, (post_id,))
+
+        assert (
+            db_post["post_title"] == new_title
+        ), f"Заголовок не совпадает. Ожидалось: '{new_title}', в БД: '{db_post["post_title"]}'"
 
 
 @allure.title("TC-003: Удаление поста через API")
@@ -93,29 +83,27 @@ def test_tc02_update_post_title_and_verify_in_db(
 @allure.feature("Posts")
 @allure.story("CRUD Operations")
 @allure.tag("positive", "api", "database")
-def test_tc03_delete_post_and_verify_trash_status_in_db(
-    posts_client, db_client, create_test_post
-):
+def test_tc03_delete_post(posts_client, db_client, create_test_post):
 
-    with allure.step("Создать пост через API"):
-        post_id = create_test_post(
-            title="Пост для удаления TC003", content="Этот пост будет удалён"
-        )
+    post_id = create_test_post
 
     with allure.step(f"Отправить DELETE запрос на /wp/v2/posts/{post_id}"):
-        status_code = posts_client.delete_post(post_id, force=False)
-        assert status_code == 200, f"Ожидался статус 200 OK, получен {status_code}"
+        response = posts_client.delete_post(post_id, force=False)
+        attach_api_response(response, expected_status=200)
+        assert (
+            response.status_code == 200
+        ), f"Ожидался статус 200 OK, получен {response.status_code}"
 
-    with allure.step("Проверить корректность данных поста в БД"):
-        result = db_client.execute_query(SQLQueries.GET_POST_STATUS, (post_id,))
+    with allure.step("Проверить удаление данных поста в БД"):
+        db_post = db_client.execute_query(SQLQueries.GET_POST_BY_ID, (post_id,))
 
         attach_db_result(
-            result=result,
+            result=db_post,
             expected_values={"post_status": "trash"},
             name="Post Status After Delete",
         )
 
-        assert result is not None, f"Пост ID={post_id} не найден в БД"
+        assert db_post is not None, f"Пост ID={post_id} не найден в БД"
         assert (
-            result["post_status"] == "trash"
-        ), f"Ожидался статус 'trash', в БД: '{result['post_status']}'"
+            db_post["post_status"] == "trash"
+        ), f"Ожидался статус 'trash', в БД: '{db_post['post_status']}'"

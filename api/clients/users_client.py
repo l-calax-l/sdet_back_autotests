@@ -1,85 +1,49 @@
-from typing import Optional
-
 import allure
 import requests
-
+from typing import Optional
 from api.base_client import BaseAPIClient
 from api.endpoints import APIEndpoints
-from api.response_parser import ResponseParser
 
 
 class UsersClient(BaseAPIClient):
     """Клиент для управления пользователями WordPress"""
 
+    @allure.step("Создание пользователя (POST /users)")
     def create_user(
         self,
         username: str,
         email: str,
         password: str,
-        first_name: str = "",
-        last_name: str = "",
         roles: Optional[list[str]] = None,
-        return_response: bool = False,
-    ) -> Optional[int] | requests.Response:
-        """
-        Создаёт пользователя через WordPress REST API.
-        """
+        **kwargs
+    ) -> requests.Response:
         if roles is None:
             roles = ["subscriber"]
 
-        user_data = {
+        payload = {
             "username": username,
             "email": email,
             "password": password,
-            "first_name": first_name,
-            "last_name": last_name,
             "roles": roles,
         }
+        payload.update(kwargs)
 
-        response = self.post(APIEndpoints.USERS, json_data=user_data)
+        return self.post(APIEndpoints.USERS, json=payload)
 
-        if return_response:
-            return response
-
-        if ResponseParser.is_success(response):
-            user_id = ResponseParser.get_id(response)
-            allure.attach(
-                f"User ID: {user_id}\nRoles: {roles}",
-                name="User Created",
-                attachment_type=allure.attachment_type.TEXT,
-            )
-            return user_id
-        else:
-            error_code = ResponseParser.get_error_code(response)
-            error_msg = ResponseParser.get_error_message(response)
-            allure.attach(
-                f"Error Code: {error_code}\nMessage: {error_msg}",
-                name="Creation Failed",
-                attachment_type=allure.attachment_type.TEXT,
-            )
-            return None
-
-    def update_user(self, user_id: int, update_data: dict) -> int:
-        """
-        Обновляет данные пользователя.
-        """
-        with allure.step(f"API: Обновление пользователя ID={user_id}"):
-            endpoint = APIEndpoints.user_by_id(user_id)
-            response = self.post(endpoint, json_data=update_data)
-            return response.status_code
-
-    def delete_user(self, user_id: int, reassign: int = 1, force: bool = False) -> int:
-        """
-        Удаляет пользователя.
-        """
-        with allure.step(f"API: Удаление пользователя ID={user_id}"):
-            endpoint = APIEndpoints.user_by_id(user_id)
-            params = {"force": "true" if force else "false", "reassign": str(reassign)}
-            response = self.delete(endpoint, params=params)
-            return response.status_code
-
-    def get_user(self, user_id: int) -> dict:
-        """Получает данные пользователя"""
+    @allure.step("Обновление пользователя (PUT /users/{user_id})")
+    def update_user(self, user_id: int, update_data: dict) -> requests.Response:
         endpoint = APIEndpoints.user_by_id(user_id)
-        response = self.get(endpoint)
-        return ResponseParser.get_full_response(response)
+        return self.put(endpoint, json=update_data)
+
+    @allure.step("Получение информации о пользователе (GET /users/{user_id})")
+    def get_user(self, user_id: int) -> requests.Response:
+        endpoint = APIEndpoints.user_by_id(user_id)
+        return self.get(endpoint)
+
+    @allure.step("Удаление пользователя (DELETE /users/{user_id})")
+    def delete_user(
+        self, user_id: int, reassign: int = 1, force: bool = True
+    ) -> requests.Response:
+        endpoint = APIEndpoints.user_by_id(user_id)
+        params = {"force": "true" if force else "false", "reassign": str(reassign)}
+        return self.delete(endpoint, params=params)

@@ -5,19 +5,7 @@ class SQLQueries:
     """Коллекция SQL запросов для WordPress БД"""
 
     GET_POST_BY_ID = f"""
-        SELECT ID, post_title, post_content, post_status, post_author 
-        FROM {settings.table_posts}
-        WHERE ID = %s AND post_type = 'post'
-    """
-
-    GET_POST_STATUS = f"""
-        SELECT post_status 
-        FROM {settings.table_posts}
-        WHERE ID = %s
-    """
-
-    GET_POST_TITLE = f"""
-        SELECT post_title 
+        SELECT ID, post_title, post_content, post_status, post_author, post_date, post_modified
         FROM {settings.table_posts}
         WHERE ID = %s
     """
