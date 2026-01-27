@@ -30,3 +30,7 @@ class PostsClient(BaseAPIClient):
     def get_post(self, post_id: int) -> requests.Response:
         endpoint = APIEndpoints.post_by_id(post_id)
         return self.get(endpoint)
+
+    @allure.step("Получение списка постов (GET /posts)")
+    def get_all_posts(self, params: dict = None) -> requests.Response:
+        return self.get(APIEndpoints.POSTS, params=params)
