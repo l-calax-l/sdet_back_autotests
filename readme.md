@@ -16,14 +16,18 @@
 **Основная цель:** Проверить, что операции через API (создание, редактирование, удаление) корректно отражаются в базе данных.
 
 ### Покрытие тест-кейсами:
+#### D1
+- ✅ **TC-01-03:** Позитивные тесты для постов (CRUD)
+- ✅ **TC-04-06:** Негативные тесты для постов (Security, Validation)
+- ✅ **TC-07-09:** Позитивные тесты для пользователей (CRUD)
+- ✅ **TC-10-11:** Негативные тесты для пользователей (Authorization, Constraints)
 
-- ✅ **TC-001-003:** Позитивные тесты для постов (CRUD)
-- ✅ **TC-004-006:** Негативные тесты для постов (Security, Validation)
-- ✅ **TC-007-009:** Позитивные тесты для пользователей (CRUD)
-- ✅ **TC-010-011:** Негативные тесты для пользователей (Authorization, Constraints)
+#### D2
+- ✅ **TC-01-05:** Позитивные тесты для проверки GET-запросов с подготовкой тестовых данных в БД
+- ✅ **TC-06-09:** Негативные тесты для проверки GET-запросов с подготовкой тестовых данных в БД
 
-**Всего:** 11 автоматизированных тест-кейсов. 📝 Подробные тест-кейсы доступны в Google Docs:  
-👉 [Ссылка на тест-кейсы D1](https://docs.google.com/document/d/1mVbVCSfrd_lA9LLGGRj4AYHqyz4Z2JbvKAmJMDjYgEo/edit?tab=t.0#heading=h.hgdcu4u9ixdo)
+**Всего:** 20 автоматизированных тест-кейсов. 📝 Подробные тест-кейсы доступны в Google таблицах:  
+👉 [Ссылка на тест-кейсы D1 и D2](https://docs.google.com/spreadsheets/d/1OHNhPGOI5iY4LxLFXtk7ql4_VPQhqMu6IUWxrzWgLrk/edit?gid=0#gid=0)
 
 ---
 
@@ -136,26 +140,36 @@ allure serve allure-results
 
 ```bash
 # Только позитивные тесты постов
-pytest tests/test_posts_positive.py -v
+pytest tests/D1/test_posts_positive.py -v
 
 # Только негативные тесты
-pytest tests/test_posts_negative.py tests/test_users_negative.py -v
+pytest tests/D1/test_posts_negative.py tests/test_users_negative.py -v
 
 # Конкретный тест
-pytest tests/test_posts_positive.py::test_tc001_create_post_and_verify_in_db -v
+pytest tests/D1/test_posts_positive.py::test_tc001_create_post_and_verify_in_db -v
 ```
 
 ## 📊 Результаты тестов
 
 ### Статистика:
 
-| Категория | Количество | Статус                 |
-|-----------|------------|------------------------|
-| **Позитивные тесты (Posts)** | 3          | ✅ PASSED               |
-| **Негативные тесты (Posts)** | 3          | ✅ PASSED               |
-| **Позитивные тесты (Users)** | 3          | ✅ PASSED               |
-| **Негативные тесты (Users)** | 2          | ⚠️ 1 PASSED, 1 XFAIL   |
-| **Всего** | **11**     | **10 PASSED, 1 XFAIL** |
+* для D1:
+
+| Категория | Кол-во | Статус                 |
+|-----------|--------|------------------------|
+| **Позитивные тесты <br/>(Posts)** | 3      | ✅ PASSED               |
+| **Негативные тесты <br/>(Posts)** | 3      | ✅ PASSED               |
+| **Позитивные тесты <br/>(Users)** | 3      | ✅ PASSED               |
+| **Негативные тесты <br/>(Users)** | 2      | ⚠️ 1 PASSED<br/>, 1 XFAIL   |
+| **Всего** | **11** | **10 PASSED,<br/> 1 XFAIL** |
+
+* для D2:
+
+| Категория                          | Кол-во | Статус       |
+|------------------------------------|----------|--------------|
+| **Позитивные тесты <br/>(Users/Posts)** | 5        | ✅ PASSED     |
+| **Негативные тесты <br/>(Users/Posts)** | 4        | ✅ PASSED     ||
+| **Всего**                          | **9**    | **9 PASSED** |
 
 ### Известные проблемы:
 

@@ -4,6 +4,7 @@ import allure
 import pymysql
 import pytest
 import requests
+from faker import Faker
 from requests.auth import HTTPBasicAuth
 
 from api.base_client import BaseAPIClient
@@ -11,7 +12,7 @@ from api.clients.posts_client import PostsClient
 from api.clients.users_client import UsersClient
 from config import settings
 from db.db_client import DBClient
-from faker import Faker
+from db.queries import SQLQueries
 
 fake = Faker()
 
@@ -23,7 +24,7 @@ def pytest_configure(config):
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
-        handlers=[logging.FileHandler("tests.log", encoding="utf-8")],
+        handlers=[logging.FileHandler("../tests.log", encoding="utf-8")],
     )
 
 
@@ -167,3 +168,55 @@ def create_test_user(users_client, db_connection):
     yield user_id
 
     users_client.delete_user(user_id, force=True)
+
+
+@pytest.fixture
+def create_post_sql(db_client):
+    """
+    Фабрика: Создает пост прямым SQL запросом.
+    Возвращает функцию, которую можно вызвать с параметрами.
+    """
+    created_ids = []
+
+    def _create_post(title=None, content=None, status="publish", post_name=None):
+        title = title or fake.sentence()
+        content = content or fake.text()
+        post_name = post_name or fake.slug()
+
+        params = (content, title, status, post_name)
+
+        post_id = db_client.execute_insert(SQLQueries.INSERT_POST, params)
+        created_ids.append(post_id)
+
+        return post_id, title, content
+
+    yield _create_post
+
+    for post_id in created_ids:
+        db_client.execute_query(SQLQueries.DELETE_POST_BY_ID, (post_id,))
+
+
+@pytest.fixture
+def create_user_sql(db_client):
+    """
+    Фабрика: Создает пользователя через SQL.
+    """
+    created_ids = []
+
+    def _create_user():
+        username = fake.user_name()
+        email = fake.email()
+        password = "password123"
+        display_name = fake.name()
+
+        params = (username, password, username, email, display_name)
+
+        user_id = db_client.execute_insert(SQLQueries.INSERT_USER, params)
+        created_ids.append(user_id)
+
+        return user_id, username, email
+
+    yield _create_user
+
+    for user_id in created_ids:
+        db_client.execute_query(SQLQueries.DELETE_USER_BY_ID, (user_id,))

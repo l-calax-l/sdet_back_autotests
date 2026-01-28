@@ -23,7 +23,7 @@ class ResponseParser:
         """
         try:
             return response.json().get("code", "").lower()
-        except (ValueError, requests.exceptions.JSONDecodeError):
+        except (ValueError, AttributeError):
             return ""
 
     @staticmethod
